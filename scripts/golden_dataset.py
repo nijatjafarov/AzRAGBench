@@ -412,7 +412,6 @@ def make_single_sample(chunk: Dict[str, Any], qtype: str) -> Optional[Dict[str, 
         "difficulty": difficulty,
         "language": "az",
         "source_doc_ids": [chunk["doc_id"]],
-        "source_chunk_ids": [chunk["chunk_id"]],
         "context_chunk_ids": [chunk["chunk_id"]],
         "gold_evidence": evidence,
         "abstention_expected": False,
@@ -448,7 +447,6 @@ def make_multi_sample(chunks: List[Dict[str, Any]], qtype: str) -> Optional[Dict
         "difficulty": difficulty,
         "language": "az",
         "source_doc_ids": sorted(list(set(c["doc_id"] for c in chunks))),
-        "source_chunk_ids": [c["chunk_id"] for c in chunks],
         "context_chunk_ids": [c["chunk_id"] for c in chunks],
         "gold_evidence": evidence,
         "abstention_expected": False,
@@ -484,7 +482,6 @@ def make_impossible_corpus_sample(chunks: List[Dict[str, Any]], qtype: str) -> O
         "difficulty": difficulty,
         "language": "az",
         "source_doc_ids": [],
-        "source_chunk_ids": [],
         "context_chunk_ids": [c["chunk_id"] for c in chunks],
         "gold_evidence": [],
         "abstention_expected": True,
@@ -509,7 +506,6 @@ def make_insufficient_retrieved_sample(answerable_sample: Dict[str, Any], distra
         "difficulty": answerable_sample["difficulty"],
         "language": "az",
         "source_doc_ids": answerable_sample["source_doc_ids"],
-        "source_chunk_ids": answerable_sample["source_chunk_ids"],
         "context_chunk_ids": [c["chunk_id"] for c in distractor_chunks],
         "gold_evidence": [],
         "abstention_expected": True,
@@ -525,9 +521,6 @@ def find_distractors(target_chunk_ids: List[str], chunks: List[Dict[str, Any]], 
 
 
 def update_coverage(sample: Dict[str, Any], coverage: Dict[str, Any]):
-    for chunk_id in sample["source_chunk_ids"]:
-        coverage["chunks_used_as_gold"].add(chunk_id)
-        coverage["chunk_question_count"][chunk_id] += 1
 
     for chunk_id in sample["context_chunk_ids"]:
         coverage["chunks_used_as_context"].add(chunk_id)
@@ -706,26 +699,6 @@ def main():
     for s in tqdm(answerable_pool):
         if split_counter["insufficient_context_in_retrieved_context"] >= TARGET_SPLIT["insufficient_context_in_retrieved_context"]:
             break
-
-        distractors = find_distractors(
-            s["source_chunk_ids"],
-            chunks,
-            k=max(2, len(s["source_chunk_ids"]))
-        )
-        if not distractors:
-            continue
-
-        try:
-            sample = make_insufficient_retrieved_sample(s, distractors)
-        except Exception as e:
-            fail_row = {
-                "stage": "insufficient_retrieved_exception",
-                "source_chunk_ids": s.get("source_chunk_ids", []),
-                "error": str(e)
-            }
-            failed.append(fail_row)
-            append_json(FAILED_FILE, fail_row)
-            continue
 
         qfp = question_fingerprint(sample["question"] + "___insufficient")
         if qfp in seen_questions:

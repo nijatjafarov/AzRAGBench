@@ -1,4 +1,4 @@
-pinecone-client
+pinecone
 openai
 sentence-transformers
 google-genai
@@ -7,3 +7,4 @@ python-dotenv
 torch
 huggingface-hub
 numpy
+anthropic
